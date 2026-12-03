@@ -1,5 +1,9 @@
 <div align="center">
 
+[![build](https://github.com/zhaohai-desing/printer-share-fix/actions/workflows/build.yml/badge.svg)](https://github.com/zhaohai-desing/printer-share-fix/actions/workflows/build.yml)
+[![release](https://img.shields.io/github/v/release/zhaohai-desing/printer-share-fix)](https://github.com/zhaohai-desing/printer-share-fix/releases)
+[![license](https://img.shields.io/github/license/zhaohai-desing/printer-share-fix)](LICENSE)
+
 <img src="docs/icon.png" width="120" alt="Printer Share Fix">
 
 # Printer Share Fix · 打印机共享一键修复
@@ -7,6 +11,8 @@
 **Windows 局域网打印机共享的“一键修复 / 一键回滚”工具**
 
 单文件 EXE · 零运行时依赖 · XP SP3 → Windows 11 26H2 · 32/64 位通用
+
+**[⬇ 下载最新版](https://github.com/zhaohai-desing/printer-share-fix/releases/latest)** （约 1 MB，免安装）
 
 <img src="docs/screenshot.png" width="820" alt="界面">
 
