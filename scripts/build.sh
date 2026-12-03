@@ -17,7 +17,7 @@ cd "$OUT"
 
 FLAGS="-std=gnu++11 -O2 -municode -Wall -DUNICODE -D_UNICODE"
 
-for f in pf_core pf_core2 pf_ui; do
+for f in pf_core pf_core2 pf_ui pf_lx; do
     echo "编译 $f.cpp ..."
     "$CXX" $FLAGS -c "$SRC/$f.cpp" -o "$f.o"
 done
@@ -28,7 +28,7 @@ echo "编译资源 app.rc ..."
 
 echo "链接 ..."
 "$CXX" -municode -O2 -static -static-libgcc -static-libstdc++ -mwindows \
-    -o PrinterShareFix.exe pf_core.o pf_core2.o pf_ui.o res.o \
+    -o PrinterShareFix.exe pf_core.o pf_core2.o pf_ui.o pf_lx.o res.o \
     -lws2_32 -lnetapi32 -lwinspool -liphlpapi -lmpr -ladvapi32 -lshell32 \
     -luser32 -lgdi32 -lcomctl32 \
     -Wl,--major-subsystem-version=5 -Wl,--minor-subsystem-version=1

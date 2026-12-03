@@ -759,6 +759,7 @@ void Engine::DoDiagnose()
     else Fail(L"445 端口没有监听（共享根本不通）");
 
     StepPrinters(false, NULL);
+    StepLanGuest(false, NULL);
 
     int conn = CountConnectedPrinters();
     if (conn > 0)
@@ -779,6 +780,12 @@ void Engine::DoFix()
 
     Snapshot snap;
     snap.FilePath = exeDir + L"snapshot.dat";
+    {
+        // 只继承上次的 Linux 放行记录，其余段每次重建
+        Snapshot prev;
+        prev.FilePath = snap.FilePath;
+        if (prev.Load()) snap.lx = prev.lx;
+    }
 
     SnapshotPrinters(&snap);          // 必须最先做，此时共享状态才是用户原始状态
 
@@ -997,7 +1004,30 @@ void Engine::DoRollback()
         Info(Fmt(L"  当前打印共享 %d 项", queue));
     }
 
+    StepLanGuestRollback(&snap);
+
     Info(L"回滚完成，建议重启电脑。");
+}
+
+// ================================================================== 放行统信/Linux
+void Engine::DoLanGuest()
+{
+    Info(L"=== 放行统信 / Linux 客户端访问共享 ===");
+    Info(Fmt(L"系统：%s %d.%d build %d", os.name.c_str(), os.major, os.minor, os.build));
+    if (!IsAdmin()) Warn(L"当前不是管理员权限，很多改动会失败");
+
+    Snapshot snap;
+    snap.FilePath = exeDir + L"snapshot.dat";
+    if (snap.Load()) Info(L"已读到原有 snapshot.dat，本次改动会追加进去（回滚时一并还原）");
+
+    StepLanGuest(true, &snap);
+    snap.Save();
+
+    Info(L"");
+    Info(L"结论：本机已允许匿名（guest）访问共享。");
+    Info(L"统信/麒麟端这样连：文件管理器地址栏 smb://本机IP/共享名，弹认证框时用户名 guest、密码留空。");
+    Info(L"打印机：打印管理里添加 smb://本机IP/打印机共享名，同样不再要密码。");
+    Info(L"要撤销，点“回滚”即可（Guest、登录策略、共享与目录权限都会还原）。");
 }
 
 // ================================================================== 只扫描
@@ -1021,6 +1051,7 @@ void Engine::Run()
     case 2: DoRollback(); break;
     case 3: DoVerify(); break;
     case 4: DoScan(); break;
+    case 5: DoLanGuest(); break;
     default: DoDiagnose(); break;
     }
 }

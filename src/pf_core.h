@@ -86,6 +86,7 @@ struct Snapshot
     std::vector<std::wstring> svcs;
     std::vector<std::wstring> fw;
     std::vector<std::wstring> printers;      // name|原共享名（空表示原本未共享）
+    std::vector<std::wstring> lx;            // Linux/统信放行的原状态（GUEST| / SHARE| / ACL|）
     std::wstring FilePath;
 
     bool Load();
@@ -107,7 +108,7 @@ public:
     Engine();
     ~Engine();
 
-    int mode;                  // 0 诊断 1 修复 2 回滚 3 校验 4 扫描
+    int mode;                  // 0 诊断 1 修复 2 回滚 3 校验 4 扫描 5 放行Linux
     std::wstring exeDir;
     OsInfo os;
 
@@ -125,6 +126,7 @@ private:
     void DoRollback();
     void DoVerify();
     void DoScan();
+    void DoLanGuest();
 
     void StepServices(bool apply, Snapshot* snap);
     void StepRegistry(bool apply, Snapshot* snap);
@@ -134,6 +136,8 @@ private:
     void SnapshotPrinters(Snapshot* snap);   // 在任何改动之前抓打印机原始共享状态
     void StepScanConnect(bool apply);
     void StepSpoolerRestart();
+    void StepLanGuest(bool apply, Snapshot* snap);   // 放行统信/Linux 匿名访问
+    void StepLanGuestRollback(Snapshot* snap);
 
     int passCount, failCount, warnCount, skipCount;
     void Pass(const std::wstring& s);

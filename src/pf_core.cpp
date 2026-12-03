@@ -385,6 +385,12 @@ bool Snapshot::Load()
             fw.push_back(parts[1] + L"|" + parts[2]);
         else if (parts[0] == L"PRN" && parts.size() >= 3)
             printers.push_back(parts[1] + L"|" + parts[2]);
+        else if (parts[0] == L"LX" && parts.size() >= 2)
+        {
+            std::wstring rest = parts[1];
+            for (size_t k = 2; k < parts.size(); k++) rest += L"|" + parts[k];
+            lx.push_back(rest);
+        }
     }
     return true;
 }
@@ -401,6 +407,7 @@ void Snapshot::Save()
     for (size_t i = 0; i < svcs.size(); i++) w += L"SVC|" + svcs[i] + L"\n";
     for (size_t i = 0; i < fw.size(); i++) w += L"FW|" + fw[i] + L"\n";
     for (size_t i = 0; i < printers.size(); i++) w += L"PRN|" + printers[i] + L"\n";
+    for (size_t i = 0; i < lx.size(); i++) w += L"LX|" + lx[i] + L"\n";
 
     FILE* f = _wfopen(FilePath.c_str(), L"wb");
     if (f)

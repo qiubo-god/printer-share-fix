@@ -15,7 +15,7 @@
 // ---------------------------------------------------------------- 全局状态
 static HWND g_hWnd = NULL;
 static HWND g_hTitle = NULL, g_hDesc = NULL, g_hLog = NULL, g_hStatus = NULL;
-static HWND g_hFix = NULL, g_hRoll = NULL, g_hDiag = NULL, g_hOpenLog = NULL;
+static HWND g_hFix = NULL, g_hRoll = NULL, g_hLx = NULL, g_hDiag = NULL, g_hOpenLog = NULL;
 static HFONT g_fTitle = NULL, g_fBody = NULL, g_fLog = NULL, g_fSmall = NULL;
 
 static Engine* g_engine = NULL;
@@ -32,6 +32,7 @@ static std::wstring g_exeDir;
 #define ID_ROLL 102
 #define ID_DIAG 103
 #define ID_OPENLOG 104
+#define ID_LX 105
 
 // ---------------------------------------------------------------- DPI
 static void EnableDpiAware()
@@ -133,10 +134,11 @@ static void Layout()
     y += descH + S(12);
     int bh = S(42);
     int x = pad;
-    SetWindowPos(g_hFix, NULL, x, y, S(220), bh, SWP_NOZORDER); x += S(220) + S(10);
-    SetWindowPos(g_hRoll, NULL, x, y, S(120), bh, SWP_NOZORDER); x += S(120) + S(10);
-    SetWindowPos(g_hDiag, NULL, x, y, S(140), bh, SWP_NOZORDER); x += S(140) + S(10);
-    SetWindowPos(g_hOpenLog, NULL, x, y, S(140), bh, SWP_NOZORDER);
+    SetWindowPos(g_hFix, NULL, x, y, S(200), bh, SWP_NOZORDER); x += S(200) + S(8);
+    SetWindowPos(g_hRoll, NULL, x, y, S(96), bh, SWP_NOZORDER); x += S(96) + S(8);
+    SetWindowPos(g_hLx, NULL, x, y, S(196), bh, SWP_NOZORDER); x += S(196) + S(8);
+    SetWindowPos(g_hDiag, NULL, x, y, S(128), bh, SWP_NOZORDER); x += S(128) + S(8);
+    SetWindowPos(g_hOpenLog, NULL, x, y, S(128), bh, SWP_NOZORDER);
 
     y += bh + S(12);
     int statusH = S(22);
@@ -195,6 +197,7 @@ static void RunTask(int mode, const std::wstring& label)
 
     EnableWindow(g_hFix, FALSE);
     EnableWindow(g_hRoll, FALSE);
+    EnableWindow(g_hLx, FALSE);
     EnableWindow(g_hDiag, FALSE);
     SetWindowTextW(g_hStatus, (L"正在执行 " + label + L" ……").c_str());
 
@@ -220,6 +223,8 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wp, LPARAM lp)
                       WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON, 0, 0, 10, 10, hWnd, (HMENU)ID_FIX, NULL, NULL);
         g_hRoll = CreateWindowW(L"BUTTON", L"回滚",
                       WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 0, 0, 10, 10, hWnd, (HMENU)ID_ROLL, NULL, NULL);
+        g_hLx = CreateWindowW(L"BUTTON", L"放行统信/Linux",
+                      WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 0, 0, 10, 10, hWnd, (HMENU)ID_LX, NULL, NULL);
         g_hDiag = CreateWindowW(L"BUTTON", L"只看诊断",
                       WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 0, 0, 10, 10, hWnd, (HMENU)ID_DIAG, NULL, NULL);
         g_hOpenLog = CreateWindowW(L"BUTTON", L"打开日志",
@@ -245,6 +250,7 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wp, LPARAM lp)
         SendMessageW(g_hDesc, WM_SETFONT, (WPARAM)g_fBody, TRUE);
         SendMessageW(g_hFix, WM_SETFONT, (WPARAM)g_fBody, TRUE);
         SendMessageW(g_hRoll, WM_SETFONT, (WPARAM)g_fBody, TRUE);
+        SendMessageW(g_hLx, WM_SETFONT, (WPARAM)g_fBody, TRUE);
         SendMessageW(g_hDiag, WM_SETFONT, (WPARAM)g_fBody, TRUE);
         SendMessageW(g_hOpenLog, WM_SETFONT, (WPARAM)g_fBody, TRUE);
         SendMessageW(g_hStatus, WM_SETFONT, (WPARAM)g_fSmall, TRUE);
@@ -276,12 +282,15 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wp, LPARAM lp)
         FlushLogs();
         EnableWindow(g_hFix, TRUE);
         EnableWindow(g_hRoll, TRUE);
+        EnableWindow(g_hLx, TRUE);
         EnableWindow(g_hDiag, TRUE);
 
         if (g_engine->mode == 1)
             SetWindowTextW(g_hStatus, g_engine->FailCount() == 0 ? L"修复完成，详见下方日志" : L"修复完成，但有失败项");
         else if (g_engine->mode == 2)
             SetWindowTextW(g_hStatus, L"回滚完成，建议重启");
+        else if (g_engine->mode == 5)
+            SetWindowTextW(g_hStatus, g_engine->FailCount() == 0 ? L"已放行，去统信端试连" : L"放行完成，但有失败项");
         else
             SetWindowTextW(g_hStatus, L"完成");
         return 0;
@@ -298,6 +307,9 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wp, LPARAM lp)
             return 0;
         case ID_DIAG:
             RunTask(0, L"诊断");
+            return 0;
+        case ID_LX:
+            RunTask(5, L"放行统信/Linux");
             return 0;
         case ID_OPENLOG:
             if (!g_logPath.empty()) ShellExecuteW(NULL, L"open", g_logPath.c_str(), NULL, NULL, SW_SHOW);
@@ -336,6 +348,7 @@ static int RunConsoleMode(const std::wstring& mode)
     else if (mode == L"diagnose") eng.mode = 0;
     else if (mode == L"verify") eng.mode = 3;
     else if (mode == L"scan") eng.mode = 4;
+    else if (mode == L"lx" || mode == L"linux") eng.mode = 5;
     else eng.mode = 0;
 
     eng.Run();
@@ -515,7 +528,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int)
     int y = wa.top + ((wa.bottom - wa.top) - h) / 2;
 
     g_hWnd = CreateWindowExW(WS_EX_APPWINDOW, L"PrinterShareFixWnd",
-                             L"打印机共享 一键修复  v3.2",
+                             L"打印机共享 一键修复  v3.3",
                              WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
                              x, y, w, h, NULL, NULL, hInst, NULL);
     if (!g_hWnd)
