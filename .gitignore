@@ -1,0 +1,7 @@
+# build artifacts
+*.o
+*.exe
+*.zip
+# runtime state
+snapshot.dat
+log/
